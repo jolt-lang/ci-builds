@@ -1,0 +1,123 @@
+[
+  {
+    "parent": null,
+    "name": "actions/checkout",
+    "file": ".github/workflows/ci.yml",
+    "extra": {
+      "type": "uses"
+    },
+    "type": "github-tag",
+    "repositories": null,
+    "changes-url": "https://github.com/actions/checkout/blob/v7.0.1/CHANGELOG.md",
+    "exclude-versions": null,
+    "project": "github-action",
+    "latest-version": "v7.0.1",
+    "latest-name": null,
+    "version": "v4",
+    "diff-url": "https://github.com/actions/checkout/blob/v7.0.1/CHANGELOG.md"
+  },
+  {
+    "parent": null,
+    "name": "jolt-lang/jolt",
+    "file": ".github/workflows/ci.yml",
+    "extra": {
+      "type": "jlt-commons/setup-jolt"
+    },
+    "type": "github-tag",
+    "repositories": null,
+    "changes-url": "https://github.com/jolt-lang/jolt/blob/v0.8.32/CHANGELOG.md",
+    "exclude-versions": null,
+    "project": "github-action",
+    "latest-version": "v0.8.32",
+    "latest-name": null,
+    "version": "0.8.27",
+    "diff-url": "https://github.com/jolt-lang/jolt/blob/v0.8.32/CHANGELOG.md"
+  },
+  {
+    "parent": null,
+    "name": "jolt-lang/jolt",
+    "file": ".github/workflows/ci.yml",
+    "extra": {
+      "type": "jolt-env-pin",
+      "env-key": "JOLT_VERSION"
+    },
+    "type": "github-tag",
+    "repositories": null,
+    "changes-url": "https://github.com/jolt-lang/jolt/blob/v0.8.32/CHANGELOG.md",
+    "exclude-versions": null,
+    "project": "github-action",
+    "latest-version": "v0.8.32",
+    "latest-name": null,
+    "version": "0.8.24",
+    "diff-url": "https://github.com/jolt-lang/jolt/blob/v0.8.32/CHANGELOG.md"
+  },
+  {
+    "parent": null,
+    "name": "jolt-lang/nrepl",
+    "file": "deps.edn",
+    "extra": {
+      "url": "https://github.com/jolt-lang/nrepl",
+      "sha": "eb33e8b56fb6145d23c6e63f70151b0df7ada41f"
+    },
+    "type": "git-tag-and-sha",
+    "repositories": null,
+    "changes-url": null,
+    "exclude-versions": null,
+    "project": "clojure",
+    "latest-version": "v0.4.6",
+    "latest-name": null,
+    "version": "v0.4.5",
+    "diff-url": null
+  },
+  {
+    "parent": null,
+    "name": "example/sha-pinned",
+    "file": "deps.edn",
+    "extra": {
+      "url": "https://github.com/example/sha-pinned"
+    },
+    "type": "git-sha",
+    "repositories": null,
+    "changes-url": "https://github.com/example/sha-pinned/blob/head/CHANGELOG.md",
+    "exclude-versions": null,
+    "project": "clojure",
+    "latest-version": "fedcba9876543210fedcba9876543210fedcba98",
+    "latest-name": null,
+    "version": "0123456789abcdef0123456789abcdef01234567",
+    "diff-url": "https://github.com/example/sha-pinned/blob/head/CHANGELOG.md"
+  },
+  {
+    "released-at": "2022-01-28T03:26:02Z",
+    "latest-released-at": "2026-08-08T16:19:26Z",
+    "parent": null,
+    "name": "selmer/selmer",
+    "file": "deps.edn",
+    "type": "java",
+    "repositories": null,
+    "changes-url": "https://github.com/yogthos/Selmer/blob/v1.13.5/changes.md",
+    "exclude-versions": null,
+    "project": "clojure",
+    "latest-version": "1.13.5",
+    "latest-name": null,
+    "version": "1.12.50",
+    "diff-url": "https://github.com/yogthos/Selmer/blob/v1.13.5/changes.md"
+  },
+  {
+    "parent": null,
+    "name": "no-such/lib",
+    "file": "deps.edn",
+    "extra": {
+      "url": "https://github.com/b12n-oss/no-such-repo-xyz",
+      "sha": "0000000000000000000000000000000000000000"
+    },
+    "type": "git-tag-and-sha",
+    "repositories": null,
+    "changes-url": null,
+    "exclude-versions": null,
+    "project": "clojure",
+    "latest-version": null,
+    "latest-name": null,
+    "version": "v0.1.0",
+    "diff-url": null
+  }
+]

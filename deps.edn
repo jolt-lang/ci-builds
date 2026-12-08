@@ -1,0 +1,47 @@
+;; deps.edn: the cascade tools, plain Clojure run by jolt as
+;; `jolt <task>`. The git shas below are the heads of main, measured
+;; 2026-11-20 with git ls-remote. babashka.process, babashka.fs,
+;; cheshire.core and clojure.test come bundled with jolt.
+{:paths ["src" "test" "resources"]
+ :deps  {io.github.jolt-lang/http-client {:git/url "https://github.com/jolt-lang/http-client.git"
+                                          :git/sha "03267126e0bebe172936e9618b9ff6cd678edaac"}
+         io.github.jolt-lang/yaml        {:git/url "https://github.com/jolt-lang/yaml.git"
+                                          :git/sha "ecbeb028bd319cbcccce6de83eca8eae5fedc7f4"}
+         io.github.jolt-lang/time        {:git/url "https://github.com/jolt-lang/time.git"
+                                          :git/sha "e8940a9dd19391fedc85149f74f91d6850940ada"}}
+
+ :tasks {test {:doc "Run every fleet.*-test namespace; exit 1 on any failure or error"
+               :requires ([clojure.test :as t]
+                          [fleet.automerge-test]
+                          [fleet.bump-test]
+                          [fleet.cascade-test]
+                          [fleet.cli-test]
+                          [fleet.deps-test]
+                          [fleet.github-test])
+               :task (let [{:keys [fail error]} (t/run-tests 'fleet.automerge-test
+                                                             'fleet.bump-test
+                                                             'fleet.cascade-test
+                                                             'fleet.cli-test
+                                                             'fleet.deps-test
+                                                             'fleet.github-test)]
+                       (when (pos? (+ fail error)) (System/exit 1)))}
+
+         fleet:cascade {:doc "Move ready libraries to their dependencies' latest tags, merge and retag them: [--dry-run] (env: GH_TOKEN FLEET_JSON CASCADE_MINUTES RUN_URL GITHUB_STEP_SUMMARY)"
+                        :requires ([fleet.cli :as cli])
+                        :task (System/exit (cli/cascade-main *command-line-args*))}
+
+         fleet:bump-repos {:doc "Print the repos to bump as a JSON array line: [--automerge] (only repos with automerge on; env: FLEET_JSON, REPOS)"
+                           :requires ([fleet.cli :as cli])
+                           :task (System/exit (cli/bump-repos-main *command-line-args*))}
+
+         fleet:bump {:doc "Run one repo through the bump sweep and print the result as JSON: <repo> (env: GH_TOKEN, BOT_LOGIN, BOT_ID, YEESUN_SHA, WRITE_AUTH, READ_AUTH; optional STATUS_JSON, FLEET_JSON, DRY_RUN, RUNNER_TEMP)"
+                     :requires ([fleet.cli :as cli])
+                     :task (System/exit (cli/bump-main *command-line-args*))}
+
+         fleet:automerge {:doc "Merge one repo's antq/jolt PR when it is pin-only and green, and print the result as JSON: <repo> (env: GH_TOKEN, BOT_LOGIN; optional STATUS_JSON, FLEET_JSON, DRY_RUN)"
+                          :requires ([fleet.cli :as cli])
+                          :task (System/exit (cli/automerge-main *command-line-args*))}
+
+         fleet:deps {:doc "Collect the organization's dependency graph as deps.json: [--out FILE] (env: GH_TOKEN FLEET_JSON)"
+                     :requires ([fleet.cli :as cli])
+                     :task (System/exit (cli/deps-main *command-line-args*))}}}

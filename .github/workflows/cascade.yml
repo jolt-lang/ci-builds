@@ -1,0 +1,83 @@
+name: cascade
+
+# ---------------------------------------------------------------------------
+# Rolls a library's new tag through everything in jolt-lang that depends on
+# it. Each tick reads the dependency graph, and for every library whose
+# deps.edn pins another jolt-lang library behind its latest tag (and whose own
+# upstreams have settled) it keeps one pull request on a `cascade` branch:
+# move the pins, wait for the checks, squash-merge, and tag the merge commit
+# with the next patch version when a runtime pin moved. That tag makes the
+# next libraries down ready, and the same run keeps going round until nothing
+# moves or CASCADE_MINUTES pass. See the README.
+# ---------------------------------------------------------------------------
+
+on:
+  schedule:
+    # Twice an hour at odd minutes, away from the top of the hour where
+    # GitHub's scheduler is busiest and most likely to drop a run.
+    - cron: "13,43 * * * *"
+  workflow_dispatch:
+    inputs:
+      dry-run:
+        description: "Dry run: print the plan, change nothing"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+# One cascade at a time: two would race for the same branches and tags.
+concurrency:
+  group: cascade
+  cancel-in-progress: false
+
+env:
+  # The tool jolt, pinned so a release published overnight cannot change the
+  # thing that moves the releases.
+  TOOLS_JOLT_VERSION: ${{ vars.TOOLS_JOLT_VERSION || '0.8.28' }}
+
+jobs:
+  cascade:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: jlt-commons/setup-jolt@v1
+        with:
+          version: ${{ env.TOOLS_JOLT_VERSION }}
+
+      - uses: actions/cache@v6.1.0
+        with:
+          path: ~/.jolt/gitlibs
+          key: jolt-gitlibs-${{ hashFiles('deps.edn') }}
+
+      # jolt.yaml loads libyaml. Install it when the runner image lacks it.
+      - run: |
+          dpkg -s libyaml-0-2 >/dev/null 2>&1 || { sudo apt-get update && sudo apt-get install -y libyaml-0-2; }
+
+      # The App's token, not the workflow's: GITHUB_TOKEN cannot write to
+      # other repositories, and a push or pull request made with it starts no
+      # workflows, so the libraries' checks would never run. workflows:write
+      # lets update-branch bring in a base that changed a workflow file.
+      - name: Mint the token
+        id: app
+        uses: actions/create-github-app-token@v3
+        with:
+          client-id: ${{ secrets.APP_CLIENT_ID }}
+          private-key: ${{ secrets.APP_PRIVATE_KEY }}
+          owner: jolt-lang
+          permission-contents: write
+          permission-pull-requests: write
+          permission-checks: read
+          permission-workflows: write
+
+      - name: Cascade
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          CASCADE_MINUTES: ${{ vars.CASCADE_MINUTES || '50' }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          DRY_RUN: ${{ inputs.dry-run && '--dry-run' || '' }}
+        run: jolt fleet:cascade $DRY_RUN

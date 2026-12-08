@@ -1,0 +1,121 @@
+name: automerge
+
+# ---------------------------------------------------------------------------
+# Merges the bump sweep's Jolt-pin PRs (antq/jolt) in repos opted in with
+# "automerge": true under "bump" in fleet.json. fleet:automerge merges a PR
+# only when it is the bot's own, its diff changes nothing but Jolt version
+# numbers in workflow files, every workflow run on its head commit passed and
+# at least one changed workflow ran green. That last run is the check that the
+# new Jolt works: jolt-lang has no canary to pass it first. Anything else is
+# left open for a person, with the reason in the log.
+#
+# If a repo's default branch has a ruleset requiring reviews, the App must be
+# on its bypass list, or GitHub refuses the merge and the run reports :blocked.
+#
+# A hand-run (workflow_dispatch) is a dry run unless dry-run is unticked.
+# Scheduled runs always merge.
+# ---------------------------------------------------------------------------
+
+on:
+  schedule:
+    - cron: "11,41 * * * *"
+  workflow_dispatch:
+    inputs:
+      repos:
+        description: "Repos to check, blank for all repos with automerge on"
+        type: string
+        default: ""
+      dry-run:
+        description: "Dry run: say what would merge, merge nothing"
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: automerge
+  cancel-in-progress: false
+
+env:
+  TOOLS_JOLT_VERSION: ${{ vars.TOOLS_JOLT_VERSION || '0.8.28' }}
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      repos: ${{ steps.plan.outputs.repos }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: jlt-commons/setup-jolt@v1
+        with:
+          version: ${{ env.TOOLS_JOLT_VERSION }}
+
+      - uses: actions/cache@v6.1.0
+        with:
+          path: ~/.jolt/gitlibs
+          key: jolt-gitlibs-${{ hashFiles('deps.edn') }}
+
+      - run: |
+          dpkg -s libyaml-0-2 >/dev/null 2>&1 || { sudo apt-get update && sudo apt-get install -y libyaml-0-2; }
+
+      - name: Choose the repos to check
+        id: plan
+        env:
+          REPOS: ${{ inputs.repos }}
+        run: |
+          set -euo pipefail
+          repos="$(jolt fleet:bump-repos --automerge)"
+          echo "repos=$repos" >> "$GITHUB_OUTPUT"
+
+  merge:
+    needs: plan
+    if: needs.plan.outputs.repos != '[]'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        repo: ${{ fromJSON(needs.plan.outputs.repos) }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: jlt-commons/setup-jolt@v1
+        with:
+          version: ${{ env.TOOLS_JOLT_VERSION }}
+
+      - uses: actions/cache@v6.1.0
+        with:
+          path: ~/.jolt/gitlibs
+          key: jolt-gitlibs-${{ hashFiles('deps.edn') }}
+
+      - run: |
+          dpkg -s libyaml-0-2 >/dev/null 2>&1 || { sudo apt-get update && sudo apt-get install -y libyaml-0-2; }
+
+      - name: Mint the merge token
+        id: token
+        uses: actions/create-github-app-token@v3
+        with:
+          client-id: ${{ secrets.APP_CLIENT_ID }}
+          private-key: ${{ secrets.APP_PRIVATE_KEY }}
+          owner: jolt-lang
+          repositories: ${{ matrix.repo }}
+          permission-contents: write
+          permission-pull-requests: write
+          permission-actions: read
+          # The merge changes workflow files, which GitHub only lets an App
+          # token do with this.
+          permission-workflows: write
+
+      - name: Merge ${{ matrix.repo }}
+        env:
+          GH_TOKEN: ${{ steps.token.outputs.token }}
+          BOT_LOGIN: ${{ steps.token.outputs.app-slug }}[bot]
+          DRY_RUN: ${{ github.event_name == 'schedule' && 'false' || inputs.dry-run }}
+          REPO: ${{ matrix.repo }}
+        run: jolt fleet:automerge "$REPO"

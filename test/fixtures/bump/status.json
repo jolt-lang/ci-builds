@@ -1,0 +1,9 @@
+{
+  "jolt": {"latest": {"version": "0.8.32"}},
+  "projects": [
+    {"name": "ebb", "pin": "0.8.24",
+     "cells": {"latest": {"result": "pass", "version": "0.8.32"}}},
+    {"name": "glitter", "pin": "0.8.24",
+     "cells": {"latest": {"result": "fail", "version": "0.8.32"}}}
+  ]
+}
