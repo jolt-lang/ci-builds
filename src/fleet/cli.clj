@@ -74,8 +74,10 @@
   "fleet:cascade [--dry-run]: move every ready library's pins to its
   dependencies' latest tags through a pull request, merge and retag it, and
   keep going round until nothing moves or CASCADE_MINUTES (default 50) pass.
-  --dry-run prints the plan and changes nothing. deps may carry :gh, :sleep,
-  :now-ms and :collect."
+  --dry-run prints the plan and changes nothing. Exit 1 when a library ends
+  the run on an error or a skipped rewrite (cascade/problems), so the failed
+  run notifies someone; a pull request with failing checks does not count.
+  deps may carry :gh, :sleep, :now-ms and :collect."
   ([args] (cascade-main args (into {} (System/getenv)) {}))
   ([args env deps]
    (if-not (contains? #{[] ["--dry-run"]} (vec args))
@@ -95,10 +97,15 @@
                                :sleep       (or (:sleep deps) (fn [ms] (Thread/sleep ms)))
                                :deadline-ms (+ (now-ms) (* budget 60000))
                                :run-url     (get env "RUN_URL")})
-                     text    (cascade/summary result dry-run)]
+                     text    (cascade/summary result dry-run)
+                     bad     (cascade/problems result)]
                  (if-let [path (not-empty (get env "GITHUB_STEP_SUMMARY"))]
                    (spit path text :append true)
-                   (println text)))))))
+                   (println text))
+                 ;; Red, so GitHub emails: these wait on a person.
+                 (doseq [{:keys [id action detail]} bad]
+                   (println (str "::error::" id " " (name action) ": " detail)))
+                 (if (seq bad) 1 0))))))
 
 ;;; ------------------------------------------------- bump and automerge
 

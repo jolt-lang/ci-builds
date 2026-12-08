@@ -106,6 +106,21 @@
         (is (= "https://x/run/1" (:run-url @seen)))
         (is (str/includes? (slurp sum) "## cascade (dry run)"))))))
 
+(deftest cascade-goes-red-only-for-what-needs-a-person
+  (let [log (fn [& actions] {:plan {:ready [] :waiting []}
+                             :log (map-indexed (fn [i a] {:round 1 :id (str "o/" i) :action a :detail "d"}) actions)})
+        go  (fn [res] (with-redefs [cascade/run! (constantly res)]
+                        (run #(cli/cascade-main [] {"FLEET_JSON" (fleet-file (tmp-dir))} {:gh {}}))))]
+    (is (= 0 (:rc (go (log :tagged :failed :waiting :conflict))))
+        "a failing PR says so on the PR; the run stays green")
+    (let [r (go (log :tagged :error :skipped))]
+      (is (= 1 (:rc r)))
+      (is (str/includes? (:out r) "::error::o/1 error: d"))
+      (is (str/includes? (:out r) "::error::o/2 skipped: d")))
+    (testing "only the last action of a library counts"
+      (is (= 0 (:rc (go {:plan {:ready [] :waiting []}
+                          :log [{:id "o/a" :action :error} {:id "o/a" :action :opened}]})))))))
+
 (deftest cascade-failure-is-one-line-and-exit-1
   (with-redefs [cascade/run! (fn [_] (throw (ex-info "GraphQL: rate limited" {})))]
     (let [r (run #(cli/cascade-main [] {"FLEET_JSON" (fleet-file (tmp-dir))} {:gh {}}))]

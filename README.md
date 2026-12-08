@@ -71,7 +71,12 @@ Details:
 - **Other organizations.** Only jolt-lang repositories are read and changed. A
   pin of a jlt-commons library is not an edge.
 
-Each run writes what it planned and did to the job summary.
+Each run writes what it planned and did to the job summary. A run fails, and
+GitHub emails whoever last changed the workflow's schedule, when a library ends
+it on an `error` (a refused API call, say) or `skipped` (a `deps.edn` the
+cascade could not rewrite). A pull request with failing checks does not fail
+the run: it says so on the pull request, and failing for it would repeat every
+tick until someone fixes it.
 
 ## Bump sweep and automerge
 

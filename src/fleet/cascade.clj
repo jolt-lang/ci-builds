@@ -421,10 +421,27 @@
             (do (sleep poll-ms) (recur (inc round) log))
             {:plan p :log log}))))))
 
+(defn- last-by-id
+  "The last log entry of each library, sorted by id."
+  [log]
+  (vals (reduce (fn [m r] (assoc m (:id r) r)) (sorted-map) log)))
+
+(def needs-a-person
+  "Last actions that only a person can clear: an error (a refused API call, a
+  missing permission) or a deps.edn the cascade could not rewrite. A pull
+  request with failing checks is not one of them: it says so on the pull
+  request, and failing the run for it would repeat every tick until fixed."
+  #{:error :skipped})
+
+(defn problems
+  "The libraries whose last action in run!'s log is in needs-a-person."
+  [{:keys [log]}]
+  (vec (filter (comp needs-a-person :action) (last-by-id log))))
+
 (defn summary
   "Markdown for the job summary from run!'s result."
   [{:keys [plan log]} dry-run]
-  (let [last-by-id (vals (reduce (fn [m r] (assoc m (:id r) r)) (sorted-map) log))]
+  (let [last-by-id (last-by-id log)]
     (str/join
      "\n"
      (concat
