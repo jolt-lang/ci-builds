@@ -34,7 +34,7 @@
                            :requires ([fleet.cli :as cli])
                            :task (System/exit (cli/bump-repos-main *command-line-args*))}
 
-         fleet:bump {:doc "Run one repo through the bump sweep and print the result as JSON: <repo> (env: GH_TOKEN, BOT_LOGIN, BOT_ID, YEESUN_SHA, WRITE_AUTH, READ_AUTH; optional STATUS_JSON, FLEET_JSON, DRY_RUN, RUNNER_TEMP)"
+         fleet:bump {:doc "Run one repo through the bump sweep and print the result as JSON: <repo> (env: GH_TOKEN, BOT_LOGIN, BOT_ID, YEESUN_BIN, WRITE_AUTH, READ_AUTH; optional STATUS_JSON, FLEET_JSON, DRY_RUN, RUNNER_TEMP)"
                      :requires ([fleet.cli :as cli])
                      :task (System/exit (cli/bump-main *command-line-args*))}
 

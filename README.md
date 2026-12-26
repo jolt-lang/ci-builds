@@ -93,6 +93,9 @@ pull request:
 jolt-lang libraries are left out of the deps lane because the cascade moves
 them, and retags afterwards. Two lanes moving the same pin would fight.
 
+The workflow downloads yeesun as a standalone binary. `YEESUN_VERSION` and
+`YEESUN_SHA256` in `bump.yml` pin the release, so move both to take a newer one.
+
 The sweep never merges. `automerge.yml` (twice an hour) merges an `antq/jolt`
 pull request only when all of these hold: the bot opened it and wrote every
 commit, its diff changes nothing but `x.y.z` version words in
