@@ -42,8 +42,10 @@ concurrency:
 
 env:
   TOOLS_JOLT_VERSION: ${{ vars.TOOLS_JOLT_VERSION || '0.8.28' }}
-  # Pins the jlt-commons/yeesun commit the sweep runs.
-  YEESUN_SHA: d565b7dfb86569582481201f64a447113a3f7ab4
+  # The jlt-commons/yeesun release the sweep runs, and the sha256 of its
+  # yeesun-<version>-x86_64-linux.tar.gz. Move both together.
+  YEESUN_VERSION: v0.1.0
+  YEESUN_SHA256: 5de8aef276f069ec181e5fda65f2c659f2c77dcd3f42fcd3738eb866e38f56d2
 
 jobs:
   plan:
@@ -103,25 +105,21 @@ jobs:
           path: ~/.jolt/gitlibs
           key: jolt-gitlibs-${{ hashFiles('deps.edn') }}
 
-      - uses: actions/setup-java@v6
-        with:
-          distribution: temurin
-          java-version: "21"
-
-      - uses: DeLaGuardo/setup-clojure@13.7.0
-        with:
-          cli: latest
-
       - run: |
           dpkg -s libyaml-0-2 >/dev/null 2>&1 || { sudo apt-get update && sudo apt-get install -y libyaml-0-2; }
 
-      # Fetch antq before any auth header exists.
+      # Fetch yeesun before any auth header exists. The checksum is pinned above,
+      # so a release asset that was replaced later fails here.
       - name: Fetch yeesun
         run: |
           set -euo pipefail
-          # From a neutral directory, so this repo's deps.edn is not merged in.
           cd "$RUNNER_TEMP"
-          clojure -Sdeps "{:aliases {:yeesun {:replace-deps {io.github.jlt-commons/yeesun {:git/sha \"$YEESUN_SHA\"}} :replace-paths []}}}" -A:yeesun -P
+          name="yeesun-$YEESUN_VERSION-x86_64-linux"
+          curl -fsSL --retry 3 -o yeesun.tar.gz "https://github.com/jlt-commons/yeesun/releases/download/$YEESUN_VERSION/$name.tar.gz"
+          echo "$YEESUN_SHA256  yeesun.tar.gz" | sha256sum -c -
+          tar xzf yeesun.tar.gz
+          "$RUNNER_TEMP/$name/yeesun" --version
+          echo "YEESUN_BIN=$RUNNER_TEMP/$name/yeesun" >> "$GITHUB_ENV"
 
       - name: Mint the write token
         id: write
